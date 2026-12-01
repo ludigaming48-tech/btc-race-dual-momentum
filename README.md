@@ -69,10 +69,10 @@ drawdown bound (0.77%).
 
 ## Verified with the kit harness (`grade-local --driver process`)
 
-Final commit `63e2e74`, graded 2× (plus 1× for v1 `c107297` before the
-revision — all three runs score identically, and all three action logs are
-byte-identical, proving the revision is dev-inert: it only adds the
-never-triggered-on-dev last-resort probe):
+Graded 4× on the dev window (v1, the revised bot twice, and the final
+commit — all four runs score identically, and all four action logs are
+byte-identical, proving the revisions after v1 are dev-inert: they only
+add the never-triggered-on-dev last-resort probe and touch the README):
 
 | | Net PnL | Return | Max DD | Trades | Fees | Rejected |
 |---|---:|---:|---:|---:|---:|---:|
@@ -81,13 +81,12 @@ never-triggered-on-dev last-resort probe):
 Guardrails compliant (`trades_ok`, `drawdown_ok`); net PnL at 2x fees
 +$36.43. Determinism: `action_log_sha256`
 `88283a2c8afa1e4b4d6dcc3f4c8791bcb9ea33f65cab2bd67252ebdb312e4c1f` on all
-three runs. `result_sha256` for the final commit is
-`0d1447bd8a16511787feda0a15e62b65ec7e03f385e2519182f785df1fdf0b87` (it also
-covers the repo snapshot, so it changed from v1's `a240f376…` when the code
-changed; the action log is what determinism is judged on). Note: a local
-process-run `result_sha256` also differs from the server's because the
-local Node version differs (see the grade output's `mismatches`); the
-action log — and the score — do not depend on that.
+four runs. `result_sha256` also covers the repo snapshot, so it moves when
+a commit touches any file (including this README); the action log — what
+determinism is judged on — does not. Note: a local process-run
+`result_sha256` also differs from the server's because the local Node
+version differs (see the grade output's `mismatches`); the action log —
+and the score — do not depend on that.
 
 ## Determinism
 

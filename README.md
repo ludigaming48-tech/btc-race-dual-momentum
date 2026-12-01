@@ -25,8 +25,11 @@ Dual-timescale momentum trend following on 1-minute closes:
 - **No-entry tail**: no new positions in the last 60 scored bars.
 - **Guardrail fallback**: if no trade has happened by scored bar 1200, take
   one small (25% of cash) position on the next fast > 0 bar, with the same
-  exits. The race pays only entries that made ≥1 trade, so a small late
-  probe beats sitting out a flat/falling window.
+  exits. Last resort: if still no trade by the last entry bar (1380), take
+  the probe unconditionally, once. The race pays only entries that made ≥1
+  trade, so a small late probe beats sitting out a flat/falling window;
+  the trailing stop bounds the probe's loss to ~1.5% of a quarter-size
+  position.
 
 ## Why this shape
 
@@ -63,6 +66,23 @@ Reference points on the same window: buy-and-hold +$25.26; the kit's own
 `ema-cross` baseline −$107.37. Dev gate needs net PnL > $0; this bot clears
 it with margin on both halves taken together and stays well inside the 15%
 drawdown bound (0.77%).
+
+## Verified with the kit harness (`grade-local --driver process`)
+
+Commit `c107297` (v1) and the revised commit below both grade identically —
+the revision only adds the never-triggered-on-dev last-resort probe:
+
+| | Net PnL | Return | Max DD | Trades | Fees | Rejected |
+|---|---:|---:|---:|---:|---:|---:|
+| `grade-local` dev | +$37.221499 | +3.72% | 0.77% | 2 | $0.78 | 0 |
+
+Guardrails compliant (`trades_ok`, `drawdown_ok`); net PnL at 2x fees
++$36.43. Two runs produce identical action logs
+(`action_log_sha256 88283a2c8afa1e4b4d6dcc3f4c8791bcb9ea33f65cab2bd67252ebdb312e4c1f`).
+Note: `result_sha256` differs between local process runs and the server
+because the local Node version differs (see the grade output's
+`mismatches`); the action log — what determinism is judged on — is
+identical.
 
 ## Determinism
 

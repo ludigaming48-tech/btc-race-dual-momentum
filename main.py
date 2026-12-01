@@ -19,7 +19,11 @@ take one small (FALLBACK_FRAC of cash) position on the next bar whose fast
 momentum is positive. A long-only bot can do nothing in a falling market,
 but the race pays only entries that made at least one trade, so a small
 late probe is worth more than sitting out the whole window. The probe uses
-the same exits as any other entry.
+the same exits as any other entry. Last resort: if still no trade by the
+last entry bar (TOTAL_BARS - NO_ENTRY_TAIL), take the probe
+unconditionally, once — even a steady decline has to leave the entry with
+at least one trade, and the trailing stop bounds the probe's loss to about
+1.5% of a quarter-size position.
 
 Exits (long only, whole position, whichever fires first):
   * take-profit: close >= fill price * (1 + TP_PCT)
@@ -77,6 +81,7 @@ class TrendBot:
         self.entry_price = None   # fill price of the open position, or None
         self.peak_close = None    # highest close since entry, or None
         self.ever_traded = False  # any buy of ours filled yet
+        self.last_resort_done = False  # unconditional probe already attempted
         self.scored_bars = 0      # non-warmup batches answered so far
 
     def _return(self, n):
@@ -166,10 +171,20 @@ class TrendBot:
                 return [order] if order is not None else []
             return []
 
-        # Flat: never trade on warmup bars (the harness rejects them), and
-        # never open a position in the last NO_ENTRY_TAIL scored bars.
+        # Flat: never trade on warmup bars (the harness rejects them).
         if state.warming_up:
             return []
+        # Last resort: no trade yet and the entry window is closing — take
+        # the probe unconditionally, once, before the tail cutoff blocks it.
+        if (
+            not self.ever_traded
+            and not self.last_resort_done
+            and self.scored_bars >= TOTAL_BARS - NO_ENTRY_TAIL
+        ):
+            self.last_resort_done = True
+            order = self._buy(state, FALLBACK_FRAC)
+            return [order] if order is not None else []
+        # Never open a position in the last NO_ENTRY_TAIL scored bars.
         if self.scored_bars > TOTAL_BARS - NO_ENTRY_TAIL:
             return []
         if fast is None:
